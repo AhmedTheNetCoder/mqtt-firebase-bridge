@@ -1,5 +1,6 @@
 import json
 import time
+import uuid
 import paho.mqtt.client as mqtt
 import requests
 
@@ -7,19 +8,23 @@ MQTT_BROKER = "node02.myqtthub.com"
 MQTT_PORT = 1883
 MQTT_USER = "mohammedahmed"
 MQTT_PASSWORD = "mohammedahmed"
+MQTT_CLIENT_ID = f"railway-bridge-{uuid.uuid4().hex[:8]}"
 MQTT_TOPIC = "water/reading"
 FIREBASE_URL = "https://water-quality-iot-77860-default-rtdb.asia-southeast1.firebasedatabase.app"
 
 def on_connect(client, userdata, flags, reason_code, properties):
     if reason_code == 0:
-        print(f"[MQTT] Connected to {MQTT_BROKER}")
-        client.subscribe(MQTT_TOPIC)
+        print(f"[MQTT] Connected as: {MQTT_CLIENT_ID}")
+        client.subscribe(MQTT_TOPIC, qos=1)
         print(f"[MQTT] Subscribed to: {MQTT_TOPIC}")
     else:
         print(f"[MQTT] Connection failed: {reason_code}")
 
 def on_disconnect(client, userdata, flags, reason_code, properties):
     print("[MQTT] Disconnected, will reconnect...")
+
+def on_subscribe(client, userdata, mid, reason_codes, properties):
+    print(f"[MQTT] Subscription confirmed: {reason_codes}")
 
 def on_message(client, userdata, msg):
     try:
@@ -35,11 +40,13 @@ def on_message(client, userdata, msg):
 
 def main():
     print("MQTT to Firebase Bridge Starting...")
-    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+    print(f"Client ID: {MQTT_CLIENT_ID}")
+    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=MQTT_CLIENT_ID)
     client.username_pw_set(MQTT_USER, MQTT_PASSWORD)
     client.on_connect = on_connect
     client.on_disconnect = on_disconnect
     client.on_message = on_message
+    client.on_subscribe = on_subscribe
     while True:
         try:
             client.connect(MQTT_BROKER, MQTT_PORT, 60)
