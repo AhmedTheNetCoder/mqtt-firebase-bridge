@@ -1,7 +1,3 @@
-  """
-  MQTT to Firebase Bridge - Runs on Railway.app (free)
-  """
-
   import json
   import time
   import paho.mqtt.client as mqtt
